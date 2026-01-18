@@ -1,0 +1,8 @@
+__pycache__
+.lab.yml.bak
+.DS_store
+.venv/
+*.code-workspace
+clab-*
+logs/*.log
+logs/positions.yaml

@@ -1,0 +1,99 @@
+name: frr-bgp
+
+mgmt:
+  ipv4-subnet: auto
+
+topology:
+  kinds:
+    linux:
+      image: quay.io/frrouting/frr:10.5.0
+  nodes:
+
+    # ISP A
+    ## isp_a_r1
+    isp_a_r1:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - isp_a_r1/daemons:/etc/frr/daemons
+        - isp_a_r1/frr.conf:/etc/frr/frr.conf
+        - isp_a_r1/vtysh.conf:/etc/frr/vtysh.conf
+        - isp_a_r1/isp_a_r1.sh:/config/isp_a_r1.sh
+      exec:
+        - bash /config/isp_a_r1.sh
+
+    # ISP B
+    ## isp_b_r1
+    isp_b_r1:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - isp_b_r1/daemons:/etc/frr/daemons
+        - isp_b_r1/frr.conf:/etc/frr/frr.conf
+        - isp_b_r1/vtysh.conf:/etc/frr/vtysh.conf
+        - isp_b_r1/isp_b_r1.sh:/config/isp_b_r1.sh
+      exec:
+        - bash /config/isp_b_r1.sh
+
+    # CUSTOMERS
+    ## customer_red
+    customer_red:
+      kind: linux
+      image: wbitt/network-multitool:alpine-extra
+      binds:
+        - customers/customer_red.sh:/tmp/customer_red.sh
+      exec:
+        - bash /tmp/customer_red.sh
+
+    ## customer_blue
+    customer_blue:
+      kind: linux
+      image: wbitt/network-multitool:alpine-extra
+      binds:
+        - customers/customer_blue.sh:/tmp/customer_blue.sh
+      exec:
+        - bash /tmp/customer_blue.sh
+
+    # VISUALIZATION
+    grafana:
+      kind: linux
+      image: grafana/grafana:12.0.2
+      binds:
+        - grafana/provisioning:/etc/grafana/provisioning
+      ports:
+        - 3000:3000
+      env:
+        GF_SECURITY_ADMIN_PASSWORD: "bgplab"
+        GF_USERS_ALLOW_SIGN_UP: "false"
+
+    # TIME SERIES DATABASE
+    prometheus:
+      kind: linux
+      image: prom/prometheus:v3.9.1
+      binds:
+        - prometheus:/etc/prometheus/
+      cmd: --config.file=/etc/prometheus/prometheus.yml
+      # cmd: --storage.tsdb.path=/prometheus
+      ports:
+        - 9090:9090
+
+    # LOGGING
+    promtail:
+      kind: linux
+      image: grafana/promtail:3.5.2
+      binds:
+        - promtail:/etc/promtail
+        - logs:/var/log
+      cmd: --config.file=/etc/promtail/promtail-config.yml
+
+    loki:
+      kind: linux
+      image: grafana/loki:3.5.2
+      binds:
+        - loki:/etc/loki
+      cmd: --config.file=/etc/loki/loki-config.yml
+
+  links:
+    - endpoints: ["isp_a_r1:eth1", "customer_red:eth1"]
+    - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
+    - endpoints: ["isp_b_r1:eth1", "customer_blue:eth1"]
