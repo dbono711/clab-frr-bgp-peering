@@ -35,6 +35,19 @@ topology:
       exec:
         - bash /config/isp_b_r1.sh
 
+    # TSP A
+    ## tsp_a_r1
+    tsp_a_r1:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - tsp_a_r1/daemons:/etc/frr/daemons
+        - tsp_a_r1/frr.conf:/etc/frr/frr.conf
+        - tsp_a_r1/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp_a_r1/tps_a_r1.sh:/config/tps_a_r1.sh
+      exec:
+        - bash /config/tps_a_r1.sh
+
     # CUSTOMERS
     ## customer_red
     customer_red:
@@ -54,46 +67,49 @@ topology:
       exec:
         - bash /tmp/customer_blue.sh
 
-    # VISUALIZATION
-    grafana:
-      kind: linux
-      image: grafana/grafana:12.0.2
-      binds:
-        - grafana/provisioning:/etc/grafana/provisioning
-      ports:
-        - 3000:3000
-      env:
-        GF_SECURITY_ADMIN_PASSWORD: "bgplab"
-        GF_USERS_ALLOW_SIGN_UP: "false"
+    # # VISUALIZATION
+    # grafana:
+    #   kind: linux
+    #   image: grafana/grafana:12.0.2
+    #   binds:
+    #     - grafana/provisioning:/etc/grafana/provisioning
+    #   ports:
+    #     - 3000:3000
+    #   env:
+    #     GF_SECURITY_ADMIN_PASSWORD: "bgplab"
+    #     GF_USERS_ALLOW_SIGN_UP: "false"
 
-    # TIME SERIES DATABASE
-    prometheus:
-      kind: linux
-      image: prom/prometheus:v3.9.1
-      binds:
-        - prometheus:/etc/prometheus/
-      cmd: --config.file=/etc/prometheus/prometheus.yml
-      # cmd: --storage.tsdb.path=/prometheus
-      ports:
-        - 9090:9090
+    # # TIME SERIES DATABASE
+    # prometheus:
+    #   kind: linux
+    #   image: prom/prometheus:v3.9.1
+    #   binds:
+    #     - prometheus:/etc/prometheus/
+    #   cmd: --config.file=/etc/prometheus/prometheus.yml
+    #   # cmd: --storage.tsdb.path=/prometheus
+    #   ports:
+    #     - 9090:9090
 
-    # LOGGING
-    promtail:
-      kind: linux
-      image: grafana/promtail:3.5.2
-      binds:
-        - promtail:/etc/promtail
-        - logs:/var/log
-      cmd: --config.file=/etc/promtail/promtail-config.yml
+    # # LOGGING
+    # promtail:
+    #   kind: linux
+    #   image: grafana/promtail:3.5.2
+    #   binds:
+    #     - promtail:/etc/promtail
+    #     - logs:/var/log
+    #   cmd: --config.file=/etc/promtail/promtail-config.yml
 
-    loki:
-      kind: linux
-      image: grafana/loki:3.5.2
-      binds:
-        - loki:/etc/loki
-      cmd: --config.file=/etc/loki/loki-config.yml
+    # loki:
+    #   kind: linux
+    #   image: grafana/loki:3.5.2
+    #   binds:
+    #     - loki:/etc/loki
+    #   cmd: --config.file=/etc/loki/loki-config.yml
 
   links:
     - endpoints: ["isp_a_r1:eth1", "customer_red:eth1"]
     - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
     - endpoints: ["isp_b_r1:eth1", "customer_blue:eth1"]
+    - endpoints: ["tsp_a_r1:eth1", "isp_a_r1:eth3"]
+    - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
+    - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]

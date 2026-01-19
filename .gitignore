@@ -4,5 +4,6 @@ __pycache__
 .venv/
 *.code-workspace
 clab-*
+setup.log
 logs/*.log
 logs/positions.yaml
