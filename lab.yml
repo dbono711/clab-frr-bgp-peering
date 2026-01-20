@@ -44,9 +44,9 @@ topology:
         - tsp_a_r1/daemons:/etc/frr/daemons
         - tsp_a_r1/frr.conf:/etc/frr/frr.conf
         - tsp_a_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - tsp_a_r1/tps_a_r1.sh:/config/tps_a_r1.sh
+        - tsp_a_r1/tsp_a_r1.sh:/config/tsp_a_r1.sh
       exec:
-        - bash /config/tps_a_r1.sh
+        - bash /config/tsp_a_r1.sh
 
     # CUSTOMERS
     ## customer_red
@@ -111,5 +111,5 @@ topology:
     - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
     - endpoints: ["isp_b_r1:eth1", "customer_blue:eth1"]
     - endpoints: ["tsp_a_r1:eth1", "isp_a_r1:eth3"]
-    - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
-    - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
+    # - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
+    # - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
