@@ -81,7 +81,7 @@ topology:
         - cust_a_r1/daemons:/etc/frr/daemons
         - cust_a_r1/frr.conf:/etc/frr/frr.conf
         - cust_a_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - cust_a_r1/tsp_a_r1.sh:/config/cust_a_r1.sh
+        - cust_a_r1/cust_a_r1.sh:/config/cust_a_r1.sh
       exec:
         - bash /config/cust_a_r1.sh
 
@@ -171,3 +171,5 @@ topology:
     - endpoints: ["tsp_a_r2:eth3", "tsp_a_r3:eth2"]
     - endpoints: ["tsp_a_r2:eth1", "isp_b_r1:eth3"]
     - endpoints: ["tsp_a_r3:eth3", "customer_green:eth1"]
+    - endpoints: ["tsp_a_r3:eth4", "cust_a_r1:eth1"]
+    - endpoints: ["cust_a_r1:eth2", "customer_pink:eth1"]
