@@ -52,6 +52,18 @@ isp-b-r1:
 tsp-a-r1:
 	docker exec -it clab-frr-bgp-tsp_a_r1 vtysh
 
+.PHONY: tsp-a-r2
+tsp-a-r2:
+	docker exec -it clab-frr-bgp-tsp_a_r2 vtysh
+
+.PHONY: tsp-a-r3
+tsp-a-r3:
+	docker exec -it clab-frr-bgp-tsp_a_r3 vtysh
+
+.PHONY: cust-a-r1
+cust-a-r1:
+	docker exec -it clab-frr-bgp-cust_a_r1 vtysh
+
 .PHONY: red
 red:
 	docker exec -it clab-frr-bgp-customer_red bash
@@ -59,6 +71,14 @@ red:
 .PHONY: blue
 blue:
 	docker exec -it clab-frr-bgp-customer_blue bash
+
+.PHONY: green
+green:
+	docker exec -it clab-frr-bgp-customer_green bash
+
+.PHONY: pink
+pink:
+	docker exec -it clab-frr-bgp-customer_pink bash
 
 .PHONY: clean
 clean: initialize-log

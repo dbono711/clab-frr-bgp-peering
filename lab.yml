@@ -48,6 +48,43 @@ topology:
       exec:
         - bash /config/tsp_a_r1.sh
 
+    ## tsp_a_r2
+    tsp_a_r2:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - tsp_a_r2/daemons:/etc/frr/daemons
+        - tsp_a_r2/frr.conf:/etc/frr/frr.conf
+        - tsp_a_r2/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp_a_r2/tsp_a_r2.sh:/config/tsp_a_r2.sh
+      exec:
+        - bash /config/tsp_a_r2.sh
+
+    ## tsp_a_r2
+    tsp_a_r3:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - tsp_a_r3/daemons:/etc/frr/daemons
+        - tsp_a_r3/frr.conf:/etc/frr/frr.conf
+        - tsp_a_r3/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp_a_r3/tsp_a_r3.sh:/config/tsp_a_r3.sh
+      exec:
+        - bash /config/tsp_a_r3.sh
+
+    # CUST A
+    ## cust_a_r1
+    cust_a_r1:
+      kind: linux
+      binds:
+        - logs:/etc/frr/logs
+        - cust_a_r1/daemons:/etc/frr/daemons
+        - cust_a_r1/frr.conf:/etc/frr/frr.conf
+        - cust_a_r1/vtysh.conf:/etc/frr/vtysh.conf
+        - cust_a_r1/tsp_a_r1.sh:/config/cust_a_r1.sh
+      exec:
+        - bash /config/cust_a_r1.sh
+
     # CUSTOMERS
     ## customer_red
     customer_red:
@@ -66,6 +103,24 @@ topology:
         - customers/customer_blue.sh:/tmp/customer_blue.sh
       exec:
         - bash /tmp/customer_blue.sh
+
+    ## customer_green
+    customer_green:
+      kind: linux
+      image: wbitt/network-multitool:alpine-extra
+      binds:
+        - customers/customer_green.sh:/tmp/customer_green.sh
+      exec:
+        - bash /tmp/customer_green.sh
+
+    ## customer_pink
+    customer_pink:
+      kind: linux
+      image: wbitt/network-multitool:alpine-extra
+      binds:
+        - customers/customer_pink.sh:/tmp/customer_pink.sh
+      exec:
+        - bash /tmp/customer_pink.sh
 
     # # VISUALIZATION
     # grafana:
@@ -111,5 +166,8 @@ topology:
     - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
     - endpoints: ["isp_b_r1:eth1", "customer_blue:eth1"]
     - endpoints: ["tsp_a_r1:eth1", "isp_a_r1:eth3"]
-    # - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
-    # - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
+    - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
+    - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
+    - endpoints: ["tsp_a_r2:eth3", "tsp_a_r3:eth2"]
+    - endpoints: ["tsp_a_r2:eth1", "isp_b_r1:eth3"]
+    - endpoints: ["tsp_a_r3:eth3", "customer_green:eth1"]
