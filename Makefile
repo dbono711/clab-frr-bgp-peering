@@ -1,7 +1,5 @@
 CLAB = clab-frr-bgp
 LOG_FILE = setup.log
-VENV_DIR = .venv
-REQ_FILE = requirements.txt
 
 define log
     echo "[$(shell date '+%Y-%m-%d %H:%M:%S')] $1" >> $(LOG_FILE)
@@ -11,19 +9,8 @@ endef
 initialize-log:
 	@echo -n "" > $(LOG_FILE)
 
-.PHONY: initialize-virtual-environment
-initialize-virtual-environment: initialize-log
-	@if [ ! -d $(VENV_DIR) ]; then \
-		$(call log,Creating virtual environment...); \
-		python3 -m venv $(VENV_DIR) >> $(LOG_FILE) 2>&1; \
-		$(call log,Installing requirements in virtual environment...); \
-		$(VENV_DIR)/bin/pip install -r $(REQ_FILE) >> $(LOG_FILE) 2>&1; \
-	else \
-		$(call log,Virtual environment already exists.); \
-	fi
-
 .PHONY: lab
-lab: initialize-virtual-environment
+lab:
 	@$(call log,Deploying ContainerLAB topology...)
 	@sudo clab deploy --topo lab.yml >> $(LOG_FILE) 2>&1
 	@sleep 5
