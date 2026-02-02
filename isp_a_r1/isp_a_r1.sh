@@ -9,5 +9,5 @@ chmod 775 /etc/frr/logs
 ip route del default
 
 # create internet loopback interface
-ip link add internet0 type dummy
-ip link set internet0 up
+# ip link add internet0 type dummy
+# ip link set internet0 up

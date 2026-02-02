@@ -86,41 +86,41 @@ topology:
         - bash /config/cust_a_r1.sh
 
     # CUSTOMERS
-    ## customer_red
-    customer_red:
+    ## RED
+    red:
       kind: linux
       image: wbitt/network-multitool:alpine-extra
       binds:
-        - customers/customer_red.sh:/tmp/customer_red.sh
+        - customers/red.sh:/tmp/red.sh
       exec:
-        - bash /tmp/customer_red.sh
+        - bash /tmp/red.sh
 
-    ## customer_blue
-    customer_blue:
+    ## BLUE
+    blue:
       kind: linux
       image: wbitt/network-multitool:alpine-extra
       binds:
-        - customers/customer_blue.sh:/tmp/customer_blue.sh
+        - customers/blue.sh:/tmp/blue.sh
       exec:
-        - bash /tmp/customer_blue.sh
+        - bash /tmp/blue.sh
 
-    ## customer_green
-    customer_green:
+    ## GREEN
+    green:
       kind: linux
       image: wbitt/network-multitool:alpine-extra
       binds:
-        - customers/customer_green.sh:/tmp/customer_green.sh
+        - customers/green.sh:/tmp/green.sh
       exec:
-        - bash /tmp/customer_green.sh
+        - bash /tmp/green.sh
 
-    ## customer_pink
-    customer_pink:
+    ## PINK
+    pink:
       kind: linux
       image: wbitt/network-multitool:alpine-extra
       binds:
-        - customers/customer_pink.sh:/tmp/customer_pink.sh
+        - customers/pink.sh:/tmp/pink.sh
       exec:
-        - bash /tmp/customer_pink.sh
+        - bash /tmp/pink.sh
 
     # VISUALIZATION
     grafana:
@@ -162,14 +162,14 @@ topology:
       cmd: --config.file=/etc/loki/loki-config.yml
 
   links:
-    - endpoints: ["isp_a_r1:eth1", "customer_red:eth1"]
+    - endpoints: ["isp_a_r1:eth1", "red:eth1"]
     - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
-    - endpoints: ["isp_b_r1:eth1", "customer_blue:eth1"]
+    - endpoints: ["isp_b_r1:eth1", "blue:eth1"]
     - endpoints: ["tsp_a_r1:eth1", "isp_a_r1:eth3"]
     - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
     - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
     - endpoints: ["tsp_a_r2:eth3", "tsp_a_r3:eth2"]
     - endpoints: ["tsp_a_r2:eth1", "isp_b_r1:eth3"]
-    - endpoints: ["tsp_a_r3:eth3", "customer_green:eth1"]
+    - endpoints: ["tsp_a_r3:eth3", "green:eth1"]
     - endpoints: ["tsp_a_r3:eth4", "cust_a_r1:eth1"]
-    - endpoints: ["cust_a_r1:eth2", "customer_pink:eth1"]
+    - endpoints: ["cust_a_r1:eth2", "pink:eth1"]
