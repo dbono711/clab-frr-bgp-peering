@@ -57,8 +57,8 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 3,
-        "w": 24,
+        "h": 4,
+        "w": 6,
         "x": 0,
         "y": 1
       },
@@ -77,7 +77,7 @@
           "values": false
         },
         "showPercentChange": true,
-        "textMode": "value_and_name",
+        "textMode": "auto",
         "wideLayout": true
       },
       "pluginVersion": "12.0.2",
@@ -85,16 +85,79 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "bgp_total_ipv4_unicast_peers{container=~\"$Router\", vrf=\"$vrf\"}",
+          "expr": "bgp_total_peers{container=~\"$Router\", vrf=\"$vrf\", family=\"$family\"}",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
-          "legendFormat": "{{container}},{{vrf}}",
+          "legendFormat": "{{container}}",
           "range": true,
           "refId": "A",
           "useBackend": false
         }
       ],
       "title": "Total Peers",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "id": 13,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": true,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "pluginVersion": "12.0.2",
+      "targets": [
+        {
+          "disableTextWrap": false,
+          "editorMode": "builder",
+          "expr": "bgp_failed_peers{container=~\"$Router\", vrf=\"$vrf\", family=\"$family\"}",
+          "fullMetaSearch": false,
+          "includeNullMetadata": true,
+          "legendFormat": "{{container}}",
+          "range": true,
+          "refId": "A",
+          "useBackend": false
+        }
+      ],
+      "title": "Failed Peers",
       "type": "stat"
     },
     {
@@ -163,7 +226,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 4
+        "y": 5
       },
       "id": 12,
       "options": {
@@ -188,16 +251,33 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "bgp_total_ipv4_unicast_peers{container=\"$Router\", vrf=\"$vrf\"}",
+          "expr": "bgp_total_peers{container=\"$Router\", vrf=\"$vrf\"}",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
-          "legendFormat": "{{container}},{{vrf}}",
+          "legendFormat": "",
           "range": true,
           "refId": "A",
           "useBackend": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          },
+          "disableTextWrap": false,
+          "editorMode": "builder",
+          "expr": "bgp_failed_peers{container=\"$Router\", vrf=\"$vrf\", family=\"$family\"}",
+          "fullMetaSearch": false,
+          "hide": false,
+          "includeNullMetadata": true,
+          "instant": false,
+          "legendFormat": "",
+          "range": true,
+          "refId": "B",
+          "useBackend": false
         }
       ],
-      "title": "BPG Total IPv4 Unicast Peers",
+      "title": "BPG  Peers",
       "type": "timeseries"
     },
     {
@@ -206,7 +286,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 11
       },
       "id": 4,
       "panels": [],
@@ -239,7 +319,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 11
+        "y": 12
       },
       "id": 8,
       "options": {
@@ -311,7 +391,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 11
+        "y": 12
       },
       "id": 9,
       "options": {
@@ -370,7 +450,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 21
       },
       "id": 2,
       "options": {
@@ -479,6 +559,28 @@
         "refresh": 1,
         "regex": "",
         "type": "query"
+      },
+      {
+        "current": {
+          "text": "All",
+          "value": [
+            "$__all"
+          ]
+        },
+        "definition": "label_values(family)",
+        "includeAll": true,
+        "label": "Family",
+        "multi": true,
+        "name": "family",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(family)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "type": "query"
       }
     ]
   },
@@ -490,5 +592,5 @@
   "timezone": "browser",
   "title": "FRR BGP Lab",
   "uid": "aea4hom8dwetcf",
-  "version": 5
+  "version": 3
 }

@@ -53,19 +53,19 @@ cust-a-r1:
 
 .PHONY: red
 red:
-	docker exec -it clab-frr-bgp-customer_red bash
+	docker exec -it clab-frr-bgp-red bash
 
 .PHONY: blue
 blue:
-	docker exec -it clab-frr-bgp-customer_blue bash
+	docker exec -it clab-frr-bgp-blue bash
 
 .PHONY: green
 green:
-	docker exec -it clab-frr-bgp-customer_green bash
+	docker exec -it clab-frr-bgp-green bash
 
 .PHONY: pink
 pink:
-	docker exec -it clab-frr-bgp-customer_pink bash
+	docker exec -it clab-frr-bgp-pink bash
 
 .PHONY: clean
 clean: initialize-log
