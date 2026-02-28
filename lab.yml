@@ -122,44 +122,45 @@ topology:
       exec:
         - bash /tmp/pink.sh
 
-    # # VISUALIZATION
-    # grafana:
-    #   kind: linux
-    #   image: grafana/grafana:12.0.2
-    #   binds:
-    #     - grafana/provisioning:/etc/grafana/provisioning
-    #   ports:
-    #     - 3000:3000
-    #   env:
-    #     GF_SECURITY_ADMIN_PASSWORD: "bgplab"
-    #     GF_USERS_ALLOW_SIGN_UP: "false"
+    # VISUALIZATION
+    grafana:
+      kind: linux
+      image: grafana/grafana:12.0.2
+      binds:
+        - grafana/provisioning:/etc/grafana/provisioning
+        - grafana/plugins:/var/lib/grafana/plugins
+      ports:
+        - 3000:3000
+      env:
+        GF_SECURITY_ADMIN_PASSWORD: "bgplab"
+        GF_USERS_ALLOW_SIGN_UP: "false"
 
-    # # TIME SERIES DATABASE
-    # prometheus:
-    #   kind: linux
-    #   image: prom/prometheus:v3.9.1
-    #   binds:
-    #     - prometheus:/etc/prometheus/
-    #   cmd: --config.file=/etc/prometheus/prometheus.yml
-    #   # cmd: --storage.tsdb.path=/prometheus
-    #   ports:
-    #     - 9090:9090
+    # TIME SERIES DATABASE
+    prometheus:
+      kind: linux
+      image: prom/prometheus:v3.9.1
+      binds:
+        - prometheus:/etc/prometheus/
+      cmd: --config.file=/etc/prometheus/prometheus.yml
+      # cmd: --storage.tsdb.path=/prometheus
+      ports:
+        - 9090:9090
 
-    # # LOGGING
-    # promtail:
-    #   kind: linux
-    #   image: grafana/promtail:3.5.2
-    #   binds:
-    #     - promtail:/etc/promtail
-    #     - logs:/var/log
-    #   cmd: --config.file=/etc/promtail/promtail-config.yml
+    # LOGGING
+    promtail:
+      kind: linux
+      image: grafana/promtail:3.5.2
+      binds:
+        - promtail:/etc/promtail
+        - logs:/var/log
+      cmd: --config.file=/etc/promtail/promtail-config.yml
 
-    # loki:
-    #   kind: linux
-    #   image: grafana/loki:3.5.2
-    #   binds:
-    #     - loki:/etc/loki
-    #   cmd: --config.file=/etc/loki/loki-config.yml
+    loki:
+      kind: linux
+      image: grafana/loki:3.5.2
+      binds:
+        - loki:/etc/loki
+      cmd: --config.file=/etc/loki/loki-config.yml
 
   links:
     - endpoints: ["isp_a_r1:eth1", "red:eth1"]
@@ -172,5 +173,5 @@ topology:
     - endpoints: ["tsp_a_r2:eth1", "isp_b_r1:eth3"]
     - endpoints: ["tsp_a_r3:eth3", "green:eth1"]
     - endpoints: ["tsp_a_r3:eth4", "cust_a_r1:eth1"]
-    # - endpoints: ["tsp_a_r3:eth5", "cust_a_r1:eth2"]
+    - endpoints: ["tsp_a_r3:eth5", "cust_a_r1:eth3"]
     - endpoints: ["cust_a_r1:eth2", "pink:eth1"]
