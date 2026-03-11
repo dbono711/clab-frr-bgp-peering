@@ -3,6 +3,7 @@
 -- → Kafka engine tables (streaming readers)
 -- → materialized views (continuous ingest)
 -- → MergeTree tables (persistent storage for Grafana queries).
+
 -- Database for BMP lab ingestion (created once, reused across restarts).
 CREATE DATABASE IF NOT EXISTS bmp;
 

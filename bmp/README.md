@@ -13,7 +13,7 @@ Captures BMP messages from FRR routers, publishes them to Kafka with GoBMP, inge
 4. **Grafana → ClickHouse (visualization)**: dashboards query the MergeTree tables in the `bmp` database, filtering by time and parsing JSON fields as needed.
 
 ## State diagram
-```/dev/null/bmp-flow.mmd#L1-L14
+```mermaid
 stateDiagram-v2
     [*] --> FRR
     FRR --> GoBMP: BMP TCP (port 5000)
