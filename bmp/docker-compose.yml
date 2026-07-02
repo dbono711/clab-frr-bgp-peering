@@ -1,7 +1,7 @@
 networks:
   clab_net:
     external: true
-    name: clab
+    name: br-frr-bgp
 
 services:
   kafka:
@@ -41,9 +41,27 @@ services:
       # In a one-broker dev cluster this must be 1 or the broker will refuse to create the topic.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
 
+    # Report healthy only once the broker's client listener is accepting
+    # connections — not merely when the container process has started. Dependents
+    # gate on `condition: service_healthy` so they don't race Kafka's startup.
+    #
+    # apache/kafka-native is a GraalVM native build with NO JVM, so the
+    # kafka-*.sh CLI tools (e.g. kafka-broker-api-versions.sh) can't run — they
+    # invoke `java`, which isn't present, so they fail every probe. Instead we
+    # probe port 9092 directly via bash's /dev/tcp (compiled into this image's
+    # bash). A successful connect means the broker is serving: on this KRaft
+    # single-node broker both listeners enable request processing together, just
+    # after startup, which is exactly what dependents need to connect.
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9092' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   kafka-ui:
     container_name: kafka-ui
-    image: ghcr.io/kafbat/kafka-ui:latest
+    image: ghcr.io/kafbat/kafka-ui:v1.5.0
     ports:
       - 9000:8080
     networks:
@@ -53,7 +71,8 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9093
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
 
   bmp-collector:
     container_name: bmp-collector
@@ -66,13 +85,19 @@ services:
       - "--split-af=true"
       - "--v=3"
     depends_on:
-      - kafka
+      kafka:
+        condition: service_healthy
 
   clickhouse:
     container_name: clickhouse
     image: clickhouse/clickhouse-server:24.8
     networks:
       - clab_net
+    # The Kafka Engine tables in clickhouse-init.sql connect to Kafka at startup,
+    # so wait for the broker to be healthy before ClickHouse initializes.
+    depends_on:
+      kafka:
+        condition: service_healthy
     ports:
       - "8123:8123"
       - "9001:9000"

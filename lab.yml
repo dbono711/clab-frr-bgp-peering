@@ -1,12 +1,13 @@
 name: frr-bgp
 
 mgmt:
+  network: br-frr-bgp
   ipv4-subnet: auto
 
 topology:
   kinds:
     linux:
-      image: quay.io/frrouting/frr:10.5.1
+      image: quay.io/frrouting/frr:10.6.1
   nodes:
 
     # ISP A
@@ -134,17 +135,6 @@ topology:
       env:
         GF_SECURITY_ADMIN_PASSWORD: "bgplab"
         GF_USERS_ALLOW_SIGN_UP: "false"
-
-    # TIME SERIES DATABASE
-    prometheus:
-      kind: linux
-      image: prom/prometheus:v3.9.1
-      binds:
-        - prometheus:/etc/prometheus/
-      cmd: --config.file=/etc/prometheus/prometheus.yml
-      # cmd: --storage.tsdb.path=/prometheus
-      ports:
-        - 9090:9090
 
     # LOGGING
     promtail:
