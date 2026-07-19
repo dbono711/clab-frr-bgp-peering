@@ -7,3 +7,7 @@ chmod 775 /etc/frr/logs
 
 # delete default route
 ip route del default
+
+# start hsflowd (built into the frr-hsflowd image; config bound from
+# tsp-a-r2/hsflowd.conf). It daemonizes itself, so this returns immediately.
+hsflowd

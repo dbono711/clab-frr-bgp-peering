@@ -2,7 +2,7 @@ name: frr-bgp
 
 mgmt:
   network: br-frr-bgp
-  ipv4-subnet: auto
+  ipv4-subnet: 172.16.1.0/24
 
 topology:
   kinds:
@@ -12,93 +12,111 @@ topology:
 
     # ISP A
     ## isp_a_r1
-    isp_a_r1:
+    isp-a-r1:
       kind: linux
+      mgmt-ipv4: 172.16.1.2
       binds:
         - logs:/etc/frr/logs
-        - isp_a_r1/daemons:/etc/frr/daemons
-        - isp_a_r1/frr.conf:/etc/frr/frr.conf
-        - isp_a_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - isp_a_r1/isp_a_r1.sh:/config/isp_a_r1.sh
+        - isp-a-r1/daemons:/etc/frr/daemons
+        - isp-a-r1/frr.conf:/etc/frr/frr.conf
+        - isp-a-r1/vtysh.conf:/etc/frr/vtysh.conf
+        - isp-a-r1/isp-a-r1.sh:/config/isp-a-r1.sh
       exec:
-        - bash /config/isp_a_r1.sh
+        - bash /config/isp-a-r1.sh
 
     # ISP B
     ## isp_b_r1
-    isp_b_r1:
+    isp-b-r1:
       kind: linux
+      mgmt-ipv4: 172.16.1.3
       binds:
         - logs:/etc/frr/logs
-        - isp_b_r1/daemons:/etc/frr/daemons
-        - isp_b_r1/frr.conf:/etc/frr/frr.conf
-        - isp_b_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - isp_b_r1/isp_b_r1.sh:/config/isp_b_r1.sh
+        - isp-b-r1/daemons:/etc/frr/daemons
+        - isp-b-r1/frr.conf:/etc/frr/frr.conf
+        - isp-b-r1/vtysh.conf:/etc/frr/vtysh.conf
+        - isp-b-r1/isp-b-r1.sh:/config/isp-b-r1.sh
       exec:
-        - bash /config/isp_b_r1.sh
+        - bash /config/isp-b-r1.sh
 
     # TSP A
     ## tsp_a_r1
-    tsp_a_r1:
+    tsp-a-r1:
       kind: linux
+      image: frr-hsflowd:10.6.1
+      mgmt-ipv4: 172.16.1.4
       binds:
         - logs:/etc/frr/logs
-        - tsp_a_r1/daemons:/etc/frr/daemons
-        - tsp_a_r1/frr.conf:/etc/frr/frr.conf
-        - tsp_a_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - tsp_a_r1/tsp_a_r1.sh:/config/tsp_a_r1.sh
+        - tsp-a-r1/daemons:/etc/frr/daemons
+        - tsp-a-r1/frr.conf:/etc/frr/frr.conf
+        - tsp-a-r1/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp-a-r1/hsflowd.conf:/etc/hsflowd.conf
+        - tsp-a-r1/tsp-a-r1.sh:/config/tsp-a-r1.sh
       exec:
-        - bash /config/tsp_a_r1.sh
+        - bash /config/tsp-a-r1.sh
 
     ## tsp_a_r2
-    tsp_a_r2:
+    tsp-a-r2:
       kind: linux
+      image: frr-hsflowd:10.6.1
+      mgmt-ipv4: 172.16.1.5
       binds:
         - logs:/etc/frr/logs
-        - tsp_a_r2/daemons:/etc/frr/daemons
-        - tsp_a_r2/frr.conf:/etc/frr/frr.conf
-        - tsp_a_r2/vtysh.conf:/etc/frr/vtysh.conf
-        - tsp_a_r2/tsp_a_r2.sh:/config/tsp_a_r2.sh
+        - tsp-a-r2/daemons:/etc/frr/daemons
+        - tsp-a-r2/frr.conf:/etc/frr/frr.conf
+        - tsp-a-r2/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp-a-r2/hsflowd.conf:/etc/hsflowd.conf
+        - tsp-a-r2/tsp-a-r2.sh:/config/tsp-a-r2.sh
       exec:
-        - bash /config/tsp_a_r2.sh
+        - bash /config/tsp-a-r2.sh
 
-    ## tsp_a_r2
-    tsp_a_r3:
+    ## tsp_a_r3
+    tsp-a-r3:
       kind: linux
+      image: frr-hsflowd:10.6.1
+      mgmt-ipv4: 172.16.1.6
       binds:
         - logs:/etc/frr/logs
-        - tsp_a_r3/daemons:/etc/frr/daemons
-        - tsp_a_r3/frr.conf:/etc/frr/frr.conf
-        - tsp_a_r3/vtysh.conf:/etc/frr/vtysh.conf
-        - tsp_a_r3/tsp_a_r3.sh:/config/tsp_a_r3.sh
+        - tsp-a-r3/daemons:/etc/frr/daemons
+        - tsp-a-r3/frr.conf:/etc/frr/frr.conf
+        - tsp-a-r3/vtysh.conf:/etc/frr/vtysh.conf
+        - tsp-a-r3/hsflowd.conf:/etc/hsflowd.conf
+        - tsp-a-r3/tsp-a-r3.sh:/config/tsp-a-r3.sh
       exec:
-        - bash /config/tsp_a_r3.sh
+        - bash /config/tsp-a-r3.sh
 
     # CUST A
     ## cust_a_r1
-    cust_a_r1:
+    cust-a-r1:
       kind: linux
+      mgmt-ipv4: 172.16.1.7
       binds:
         - logs:/etc/frr/logs
-        - cust_a_r1/daemons:/etc/frr/daemons
-        - cust_a_r1/frr.conf:/etc/frr/frr.conf
-        - cust_a_r1/vtysh.conf:/etc/frr/vtysh.conf
-        - cust_a_r1/cust_a_r1.sh:/config/cust_a_r1.sh
+        - cust-a-r1/daemons:/etc/frr/daemons
+        - cust-a-r1/frr.conf:/etc/frr/frr.conf
+        - cust-a-r1/vtysh.conf:/etc/frr/vtysh.conf
+        - cust-a-r1/cust-a-r1.sh:/config/cust-a-r1.sh
       exec:
-        - bash /config/cust_a_r1.sh
+        - bash /config/cust-a-r1.sh
 
     # CUSTOMERS
     ## RED
     red:
       kind: linux
-      image: wbitt/network-multitool:alpine-extra
-      binds:
-        - customers/red.sh:/tmp/red.sh
+      mgmt-ipv4: 172.16.1.10
+      image: sflow/clab-iperf3:latest
       exec:
-        - bash /tmp/red.sh
+        - ip link set dev eth1 up
+        - ip addr add 100.64.1.2/29 dev eth1
+        - ip route del default
+        - ip route add default via 100.64.1.1
+        - ip link add service0 type dummy
+        - ip link set service0 up
+        - ip addr add 100.64.4.1/24 dev service0
 
     ## BLUE
     blue:
       kind: linux
+      mgmt-ipv4: 172.16.1.11
       image: wbitt/network-multitool:alpine-extra
       binds:
         - customers/blue.sh:/tmp/blue.sh
@@ -108,6 +126,7 @@ topology:
     ## GREEN
     green:
       kind: linux
+      mgmt-ipv4: 172.16.1.12
       image: wbitt/network-multitool:alpine-extra
       binds:
         - customers/green.sh:/tmp/green.sh
@@ -117,15 +136,18 @@ topology:
     ## PINK
     pink:
       kind: linux
+      mgmt-ipv4: 172.16.1.13
       image: wbitt/network-multitool:alpine-extra
       binds:
         - customers/pink.sh:/tmp/pink.sh
       exec:
         - bash /tmp/pink.sh
 
-    # VISUALIZATION
+    # MONITORING
+    ## VISUALIZATION
     grafana:
       kind: linux
+      mgmt-ipv4: 172.16.1.20
       image: grafana/grafana:12.0.2
       binds:
         - grafana/provisioning:/etc/grafana/provisioning
@@ -136,9 +158,10 @@ topology:
         GF_SECURITY_ADMIN_PASSWORD: "bgplab"
         GF_USERS_ALLOW_SIGN_UP: "false"
 
-    # LOGGING
+    ## LOGGING
     promtail:
       kind: linux
+      mgmt-ipv4: 172.16.1.21
       image: grafana/promtail:3.5.2
       binds:
         - promtail:/etc/promtail
@@ -147,21 +170,83 @@ topology:
 
     loki:
       kind: linux
+      mgmt-ipv4: 172.16.1.22
       image: grafana/loki:3.5.2
       binds:
         - loki:/etc/loki
       cmd: --config.file=/etc/loki/loki-config.yml
 
+    ## SLOW-RT COLLECTOR
+    controller:
+      kind: linux
+      image: sflow/ddos-protect:latest
+      mgmt-ipv4: 172.16.1.23
+      # FlowSpec vs RTBH is picked per attack type by that type's <attack>.action,
+      # not decided dynamically. Three actions are used in this lab:
+      #   drop   -- RTBH: plain unicast route for the victim address, next-hop
+      #             = ddos_protect.nexthop below (192.0.2.1, the same
+      #             null-routed marker the static/customer-signaled blackhole
+      #             policy uses). Blocks all traffic to that destination.
+      #   filter -- FlowSpec (RFC 5575) rule matched to the specific attack
+      #             signature (protocol/port/ICMP-type/etc, always scoped to
+      #             the victim address), traffic-rate=0. Only the offending
+      #             traffic is dropped, not the whole destination.
+      #   ignore -- no BGP route pushed at all. Detection/dashboard counters
+      #             still run either way; this only disables the mitigation
+      #             step. Also the default if .action is omitted.
+      #
+      # Defaults set below: icmp_flood=filter (FlowSpec), udp_amplification=
+      # drop (RTBH); everything else (ip_flood, ip_fragmentation, tcp_flood,
+      # tcp_amplification, udp_flood) = ignore (detect-only, no mitigation).
+      #
+      # These are just the container's startup defaults -- every action,
+      # threshold, and timeout can be changed live in the web UI (:8008)
+      # without redeploying. UI changes are persisted in the app's own
+      # internal store and take priority over RTPROP on a later restart, so
+      # redeploying this container won't silently revert a change made in the
+      # UI -- the stored override has to be cleared (or matched here) too.
+      env:
+        RTPROP: >
+          -Dddos_protect.as=64514
+          -Dddos_protect.nexthop=192.0.2.1
+          -Dddos_protect.enable.flowspec=yes
+          -Dddos_protect.router=172.16.1.4,172.16.1.5
+          -Dddos_protect.mode=automatic
+          -Dddos_protect.group.local=100.64.16.0/21
+          -Dddos_protect.icmp_flood.action=filter
+          -Dddos_protect.icmp_flood.threshold=10000
+          -Dddos_protect.icmp_flood.timeout=2
+          -Dddos_protect.ip_flood.action=ignore
+          -Dddos_protect.ip_flood.threshold=10000
+          -Dddos_protect.ip_flood.timeout=2
+          -Dddos_protect.ip_fragmentation.action=ignore
+          -Dddos_protect.ip_fragmentation.threshold=10000
+          -Dddos_protect.ip_fragmentation.timeout=2
+          -Dddos_protect.tcp_amplification.action=ignore
+          -Dddos_protect.tcp_amplification.threshold=10000
+          -Dddos_protect.tcp_amplification.timeout=2
+          -Dddos_protect.tcp_flood.action=ignore
+          -Dddos_protect.tcp_flood.threshold=10000
+          -Dddos_protect.tcp_flood.timeout=2
+          -Dddos_protect.udp_amplification.action=drop
+          -Dddos_protect.udp_amplification.threshold=10000
+          -Dddos_protect.udp_amplification.timeout=2
+          -Dddos_protect.udp_flood.action=ignore
+          -Dddos_protect.udp_flood.threshold=10000
+          -Dddos_protect.udp_flood.timeout=2
+      ports:
+        - 8008:8008
+
   links:
-    - endpoints: ["isp_a_r1:eth1", "red:eth1"]
-    - endpoints: ["isp_a_r1:eth2", "isp_b_r1:eth2"]
-    - endpoints: ["isp_b_r1:eth1", "blue:eth1"]
-    - endpoints: ["tsp_a_r1:eth1", "isp_a_r1:eth3"]
-    - endpoints: ["tsp_a_r1:eth2", "tsp_a_r2:eth2"]
-    - endpoints: ["tsp_a_r1:eth3", "tsp_a_r3:eth1"]
-    - endpoints: ["tsp_a_r2:eth3", "tsp_a_r3:eth2"]
-    - endpoints: ["tsp_a_r2:eth1", "isp_b_r1:eth3"]
-    - endpoints: ["tsp_a_r3:eth3", "green:eth1"]
-    - endpoints: ["tsp_a_r3:eth4", "cust_a_r1:eth1"]
-    - endpoints: ["tsp_a_r3:eth5", "cust_a_r1:eth3"]
-    - endpoints: ["cust_a_r1:eth2", "pink:eth1"]
+    - endpoints: ["isp-a-r1:eth1", "red:eth1"]
+    - endpoints: ["isp-a-r1:eth2", "isp-b-r1:eth2"]
+    - endpoints: ["isp-b-r1:eth1", "blue:eth1"]
+    - endpoints: ["tsp-a-r1:eth1", "isp-a-r1:eth3"]
+    - endpoints: ["tsp-a-r1:eth2", "tsp-a-r2:eth2"]
+    - endpoints: ["tsp-a-r1:eth3", "tsp-a-r3:eth1"]
+    - endpoints: ["tsp-a-r2:eth3", "tsp-a-r3:eth2"]
+    - endpoints: ["tsp-a-r2:eth1", "isp-b-r1:eth3"]
+    - endpoints: ["tsp-a-r3:eth3", "green:eth1"]
+    - endpoints: ["tsp-a-r3:eth4", "cust-a-r1:eth1"]
+    - endpoints: ["tsp-a-r3:eth5", "cust-a-r1:eth3"]
+    - endpoints: ["cust-a-r1:eth2", "pink:eth1"]

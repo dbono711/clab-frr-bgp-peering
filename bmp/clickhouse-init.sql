@@ -9,8 +9,10 @@
 -- `bmp monitor ipv4 evpn post-policy` (+ loc-rib), which GoBMP publishes to the
 -- single gobmp.parsed.evpn topic. Peer up/down is always emitted (gobmp.parsed.peer).
 --
--- gobmp.parsed.unicast_prefix_v4 carries plain IPv4 unicast routes. It stays empty until
--- a `bmp monitor ipv4 unicast` target is added in
+-- gobmp.parsed.unicast_prefix_v4 carries plain IPv4 unicast routes. The only
+-- place these exist in this fabric is on dc01border01: the Outside VRF's eBGP to
+-- pe1 (default route in / tenant subnets out), and optionally the tenant VRF
+-- loc-rib. It stays empty until a `bmp monitor ipv4 unicast` target is added in
 -- the relevant instance. No v6 table: IPv6 is disabled fabric-wide.
 --
 -- kafka_partition + kafka_offset are captured in all tables. Within a single Kafka
@@ -164,7 +166,8 @@ FROM bmp.gobmp_parsed_evpn_kafka;
 -- =============================================================================
 -- UNICAST PREFIX v4 (gobmp.parsed.unicast_prefix_v4)
 --
--- Table is pre-created; it stays empty until a
+-- Source: dc01border01 Outside VRF eBGP to pe1 (and optionally tenant VRF
+-- loc-rib). Table is pre-created; it stays empty until a
 -- `bmp monitor ipv4 unicast` target is added to the relevant bgp instance.
 -- Typed column extraction to be added alongside EVPN in a future pass.
 -- =============================================================================

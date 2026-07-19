@@ -12,7 +12,7 @@ define exec_vtysh
 endef
 
 define exec_shell
-	docker exec -it clab-frr-bgp-$1 bash
+	docker exec -it clab-frr-bgp-$1 sh
 endef
 
 # ContainerLAB life cycle
@@ -48,8 +48,8 @@ inspect:
 
 .PHONY: isp-a-r1 isp-b-r1 tsp-a-r1 tsp-a-r2 tsp-a-r3 cust-a-r1
 isp-a-r1 isp-b-r1 tsp-a-r1 tsp-a-r2 tsp-a-r3 cust-a-r1:
-	$(call exec_vtysh,$(subst -,_,$@))
+	$(call exec_vtysh,$(@))
 
 .PHONY: red blue green pink
 red blue green pink:
-	$(call exec_shell,$(subst -,_,$@))
+	$(call exec_shell,$(@))

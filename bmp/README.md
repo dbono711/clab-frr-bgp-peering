@@ -4,17 +4,16 @@
 Captures BMP messages from FRR routers, publishes them to Kafka with GoBMP, ingests them into ClickHouse, and visualizes them in Grafana.
 
 ## Flow (end-to-end)
-1. **FRR routers → GoBMP (BMP TCP)**: routers establish BMP sessions and stream BMP messages to the collector on `5000`. This is an EVPN fabric, so the VTEPs monitor the `l2vpn evpn` table (`bmp monitor ipv4 evpn post-policy` and `loc-rib`); peer up/down state is always emitted regardless of what is monitored.
-2. **GoBMP → Kafka (JSON)**: GoBMP parses BMP/BGP attributes into structured JSON and publishes to a fixed set of topics. The ones this lab consumes are:
+1. **FRR routers → GoBMP (BMP TCP)**: `tsp-a-r1`, `tsp-a-r2`, and `tsp-a-r3` each have a `bmp targets GOBMP` block monitoring plain IPv4 unicast — `bmp monitor ipv4 unicast post-policy` **and** `bmp monitor ipv4 unicast loc-rib` — streaming BMP messages to the collector on `5000`. This lab has no EVPN/VXLAN anywhere, so there's no `bmp monitor ipv4 evpn` target on any router. Peer up/down state is always emitted regardless of what's monitored. The ISP routers and `cust-a-r1` have no BMP config at all.
+2. **GoBMP → Kafka (JSON)**: GoBMP parses BMP/BGP attributes into structured JSON and publishes to a fixed set of topics. The ones this lab actually populates are:
    - `gobmp.parsed.peer` (peer up/down events and metadata)
-   - `gobmp.parsed.evpn` (EVPN Type 2/3/5 NLRI; carries both post-policy and loc-rib routes, distinguished within the payload)
-   - `gobmp.parsed.unicast_prefix_v4` (plain IPv4 unicast routes — see note below)
+   - `gobmp.parsed.unicast_prefix_v4` (IPv4 unicast routes; both post-policy and loc-rib entries land in the same topic, distinguished by the `is_loc_rib` flag in the payload)
 
-   **What is actually monitored:** the EVPN control plane (on the VTEPs) plus peer state and IPv4 unicast — so the `unicast_prefix_v4` table stays empty until a `bmp monitor ipv4 unicast` target is added in the relevant instance on that node. There is no `unicast_prefix_v6` table: IPv6 is disabled fabric-wide (`no ipv6 forwarding` + sysctls), so no v6 topic is ever produced.
+   **What is actually monitored:** peer state plus IPv4 unicast, on all three TSP-A routers. The ClickHouse schema also defines a `gobmp.parsed.evpn` table (same ingestion pattern as `unicast_prefix_v4`), but since no router here ever monitors EVPN, that table and topic never receive data — it's inert schema, not a live part of this lab's pipeline. There is no `unicast_prefix_v6` table: this lab doesn't use IPv6 anywhere, so no v6 topic is ever produced.
 
    **Where these topic names come from:** they are not configured here — they are defined by GoBMP itself. The collector has a hard-coded set of topic-name constants (all prefixed `gobmp.parsed.`), one per message category (peer, evpn, unicast prefixes, LS node/link/prefix, SR policy, etc.). GoBMP creates each topic the first time it has a message of that type to publish, so the topics that actually appear depend on what the routers send.
 
-   **Note on `--split-af`:** the collector's **`--split-af=true`** flag (see `docker-compose.yml`) splits *unicast/L3VPN* prefixes by address family into `_v4` / `_v6` topics (e.g. `gobmp.parsed.unicast_prefix_v4` vs. a combined `gobmp.parsed.unicast_prefix` without the flag). **EVPN is not affected** — it is always a single `gobmp.parsed.evpn` topic. The flag is left enabled so unicast monitoring can be added later without changing topic names.
+   **Note on `--split-af`:** the collector's **`--split-af=true`** flag (see `docker-compose.yml`) splits *unicast/L3VPN* prefixes by address family into `_v4` / `_v6` topics (e.g. `gobmp.parsed.unicast_prefix_v4` vs. a combined `gobmp.parsed.unicast_prefix` without the flag). Since this lab is IPv4-only, only the `_v4` topic is ever populated.
 
    **How to confirm the live topic list:** open the Kafka UI at `http://localhost:9000` — it lists every topic GoBMP has actually created, which is the authoritative, empirical source (the constants above are the definitive *possible* set; the UI shows the *present* set). This is how the topic names wired into the SQL were determined.
 
@@ -50,7 +49,7 @@ Kafka Engine table → Materialized View → MergeTree table
 ```
 For `gobmp.parsed.peer`, the MV extracts BGP fields into **typed columns** at ingest time (no per-query JSON parsing). A `bmp.peer_state` VIEW on top provides current state (one row per router/neighbor pair) keyed on `kafka_offset` for tie-free "latest event" resolution.
 
-For `gobmp.parsed.evpn` and `gobmp.parsed.unicast_prefix_v4`, the full JSON payload is stored alongside the Kafka offset; typed column extraction will be added per route type in a future pass.
+For `gobmp.parsed.unicast_prefix_v4` (this lab's active route table), the full JSON payload is stored alongside the Kafka offset rather than typed columns — Grafana panels extract fields with `JSONExtractString`/`JSONExtractUInt` per query. `gobmp.parsed.evpn` uses the same raw-JSON pattern but stays empty in this lab (no EVPN monitoring configured on any router).
 
 ## Grafana
 Install the ClickHouse datasource plugin and point it at:
@@ -58,11 +57,12 @@ Install the ClickHouse datasource plugin and point it at:
 - Port: `8123`
 - Database: `bmp`
 
-Key tables / views for dashboards:
+Key tables / views this lab's dashboard (`grafana/provisioning/dashboards/network.json`, "Network") actually queries:
 
 | Object | Type | Purpose |
 | ------ | ---- | ------- |
 | `bmp.gobmp_parsed_peer` | MergeTree | Raw peer event log (typed columns) |
-| `bmp.peer_state` | VIEW | Current state per peer — use this for Up/Down panels |
-| `bmp.gobmp_parsed_evpn` | MergeTree | EVPN NLRI event log (raw JSON + offset) |
-| `bmp.gobmp_parsed_unicast_prefix_v4` | MergeTree | IPv4 unicast prefix log (raw JSON + offset) |
+| `bmp.peer_state` | VIEW | Current state per peer — Peers Up/Down and Peer State panels |
+| `bmp.gobmp_parsed_unicast_prefix_v4` | MergeTree | IPv4 unicast prefix log (raw JSON + offset) — Active IPv4 Prefixes (Post-Policy/Loc-RIB), Active IPv4 Unicast Routes, and IPv4 Route Event Log panels |
+
+`bmp.gobmp_parsed_evpn` also exists (created by `bmp/clickhouse-init.sql`, same shape as `unicast_prefix_v4`) but isn't queried by anything in this lab — no dashboard panel references it, since no router ever populates it.

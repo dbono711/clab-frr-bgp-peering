@@ -8,6 +8,6 @@ chmod 775 /etc/frr/logs
 # delete default route
 ip route del default
 
-# create internet loopback interface
-# ip link add internet0 type dummy
-# ip link set internet0 up
+# start hsflowd (built into the frr-hsflowd image; config bound from
+# tsp-a-r3/hsflowd.conf). It daemonizes itself, so this returns immediately.
+hsflowd

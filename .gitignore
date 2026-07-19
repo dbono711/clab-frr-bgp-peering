@@ -2,8 +2,11 @@ __pycache__
 .lab.yml.bak
 .DS_store
 .venv/
-*.code-workspace
 clab-*
 setup.log
 logs/*.log
 logs/positions.yaml
+grafana-exploretraces-app
+grafana-lokiexplore-app
+grafana-metricsdrilldown-app
+grafana-pyroscope-app
