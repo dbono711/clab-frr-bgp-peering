@@ -1,68 +1,60 @@
-# BMP → Kafka → ClickHouse → Grafana (Lab)
+# BMP pipeline
 
-## Overview
-Captures BMP messages from FRR routers, publishes them to Kafka with GoBMP, ingests them into ClickHouse, and visualizes them in Grafana.
-
-## Flow (end-to-end)
-1. **FRR routers → GoBMP (BMP TCP)**: `tsp-a-r1`, `tsp-a-r2`, and `tsp-a-r3` each have a `bmp targets GOBMP` block monitoring plain IPv4 unicast — `bmp monitor ipv4 unicast post-policy` **and** `bmp monitor ipv4 unicast loc-rib` — streaming BMP messages to the collector on `5000`. This lab has no EVPN/VXLAN anywhere, so there's no `bmp monitor ipv4 evpn` target on any router. Peer up/down state is always emitted regardless of what's monitored. The ISP routers and `cust-a-r1` have no BMP config at all.
-2. **GoBMP → Kafka (JSON)**: GoBMP parses BMP/BGP attributes into structured JSON and publishes to a fixed set of topics. The ones this lab actually populates are:
-   - `gobmp.parsed.peer` (peer up/down events and metadata)
-   - `gobmp.parsed.unicast_prefix_v4` (IPv4 unicast routes; both post-policy and loc-rib entries land in the same topic, distinguished by the `is_loc_rib` flag in the payload)
-
-   **What is actually monitored:** peer state plus IPv4 unicast, on all three TSP-A routers. The ClickHouse schema also defines a `gobmp.parsed.evpn` table (same ingestion pattern as `unicast_prefix_v4`), but since no router here ever monitors EVPN, that table and topic never receive data — it's inert schema, not a live part of this lab's pipeline. There is no `unicast_prefix_v6` table: this lab doesn't use IPv6 anywhere, so no v6 topic is ever produced.
-
-   **Where these topic names come from:** they are not configured here — they are defined by GoBMP itself. The collector has a hard-coded set of topic-name constants (all prefixed `gobmp.parsed.`), one per message category (peer, evpn, unicast prefixes, LS node/link/prefix, SR policy, etc.). GoBMP creates each topic the first time it has a message of that type to publish, so the topics that actually appear depend on what the routers send.
-
-   **Note on `--split-af`:** the collector's **`--split-af=true`** flag (see `docker-compose.yml`) splits *unicast/L3VPN* prefixes by address family into `_v4` / `_v6` topics (e.g. `gobmp.parsed.unicast_prefix_v4` vs. a combined `gobmp.parsed.unicast_prefix` without the flag). Since this lab is IPv4-only, only the `_v4` topic is ever populated.
-
-   **How to confirm the live topic list:** open the Kafka UI at `http://localhost:9000` — it lists every topic GoBMP has actually created, which is the authoritative, empirical source (the constants above are the definitive *possible* set; the UI shows the *present* set). This is how the topic names wired into the SQL were determined.
-
-3. **Kafka → ClickHouse (ingest pipeline)**: Kafka Engine tables act as streaming readers for each topic (`JSONAsString`). Materialized views insert rows into MergeTree tables. `kafka_partition` and `kafka_offset` are captured from Kafka virtual columns alongside an `ingested_at DateTime64(3)` timestamp, giving a tie-free ordering key for "latest event per peer" queries.
-4. **Grafana → ClickHouse (visualization)**: dashboards query the MergeTree tables (and the `bmp.peer_state` VIEW for current peer state) in the `bmp` database.
-
-## State diagram
-```mermaid
-stateDiagram-v2
-    [*] --> FRR
-    FRR --> GoBMP: BMP TCP (port 5000)
-    GoBMP --> Kafka: JSON messages
-    Kafka --> CHKafka: Kafka Engine tables
-    CHKafka --> CHMV: Materialized views
-    CHMV --> CHMergeTree: MergeTree tables
-    CHMergeTree --> Grafana: SQL queries
-    Grafana --> [*]
-
-    state CHKafka as "ClickHouse Kafka Engine"
-    state CHMV as "ClickHouse MVs"
-    state CHMergeTree as "ClickHouse MergeTree"
+```text
+tsp-a-r1 / r2 / r3                gobmp              kafka                clickhouse            grafana
+bgpd -M bmp  ──BMP (tcp/5000)──▶  172.16.1.32  ──▶  172.16.1.30:9093  ──▶  172.16.1.33 (db bmp)  ──▶  "BGP Peering — BMP"
 ```
 
-## Services (docker-compose.yml)
-- **kafka**: broker (`9092` host, `9093` internal); health-gated via `bash /dev/tcp` probe (image is GraalVM native — no JVM, so `kafka-*.sh` tools cannot be used)
-- **kafka-ui**: web UI for topics (`http://localhost:9000`)
-- **bmp-collector**: GoBMP (`--source-port=5000`, `--kafka-server=kafka:9093`). Note there is intentionally **no host port mapping** for `5000` — the FRR routers reach the collector over the shared clab bridge (`br-frr-bgp`) by its container name/IP (`bmp-collector:5000`), so it never needs to be exposed on the host. On the FRR side, each router points its `bmp targets` monitoring session at that address.
-- **clickhouse**: HTTP `8123`, native `9001`
+All four services are `lab.yml` nodes with fixed mgmt IPs. `kafka-ui`, `gobmp` and `clickhouse` wait for Kafka's healthcheck before starting. Routers use `bmp connect 172.16.1.32 port 5000 ... source-interface eth0`.
 
-## ClickHouse ingestion pattern
-```
-Kafka Engine table → Materialized View → MergeTree table
-```
-For `gobmp.parsed.peer`, the MV extracts BGP fields into **typed columns** at ingest time (no per-query JSON parsing). A `bmp.peer_state` VIEW on top provides current state (one row per router/neighbor pair) keyed on `kafka_offset` for tie-free "latest event" resolution.
+| Service | Mgmt IP | Host port |
+|---|---|---|
+| kafka | 172.16.1.30 | `9092` (HOST listener; lab containers use `172.16.1.30:9093`) |
+| kafka-ui | 172.16.1.31 | `9000` |
+| gobmp | 172.16.1.32 | none (routers reach it over `br-frr-bgp`) |
+| clickhouse | 172.16.1.33 | `8123` HTTP, `9001` native |
 
-For `gobmp.parsed.unicast_prefix_v4` (this lab's active route table), the full JSON payload is stored alongside the Kafka offset rather than typed columns — Grafana panels extract fields with `JSONExtractString`/`JSONExtractUInt` per query. `gobmp.parsed.evpn` uses the same raw-JSON pattern but stays empty in this lab (no EVPN monitoring configured on any router).
+## What each router sends
 
-## Grafana
-Install the ClickHouse datasource plugin and point it at:
-- Host: `clickhouse`
-- Port: `8123`
-- Database: `bmp`
+| Router | `bmp monitor` | Lands in |
+|---|---|---|
+| tsp-a-r1, tsp-a-r2, tsp-a-r3 | `ipv4 unicast` pre-policy + post-policy + loc-rib | `gobmp_parsed_unicast` (stage `pre` / `post` / `loc-rib`) |
+| isp-a-r1, isp-b-r1, cust-a-r1 | none (other ASes) | |
 
-Key tables / views this lab's dashboard (`grafana/provisioning/dashboards/network.json`, "Network") actually queries:
+Pre-policy relies on `soft-reconfiguration inbound` on every TSP-A neighbor (Adj-RIB-In retained). FRR's BMP can't monitor `ipv4 flowspec`, so sFlow-RT's FlowSpec rules (`filter` action) are invisible here. Its RTBH routes (`drop` action) are visible.
 
-| Object | Type | Purpose |
-| ------ | ---- | ------- |
-| `bmp.gobmp_parsed_peer` | MergeTree | Raw peer event log (typed columns) |
-| `bmp.peer_state` | VIEW | Current state per peer — Peers Up/Down and Peer State panels |
-| `bmp.gobmp_parsed_unicast_prefix_v4` | MergeTree | IPv4 unicast prefix log (raw JSON + offset) — Active IPv4 Prefixes (Post-Policy/Loc-RIB), Active IPv4 Unicast Routes, and IPv4 Route Event Log panels |
+## Files
 
-`bmp.gobmp_parsed_evpn` also exists (created by `bmp/clickhouse-init.sql`, same shape as `unicast_prefix_v4`) but isn't queried by anything in this lab — no dashboard panel references it, since no router ever populates it.
+- `clickhouse-init.sql`: schema, run by the ClickHouse entrypoint on first start. ClickHouse has no volume, so every `make lab` starts empty and re-ingests from Kafka.
+- `clickhouse-config.d/kafka.xml`: librdkafka settings. `auto_offset_reset=earliest` matters most (see gotchas).
+- `clickhouse-users.d/00-default-user.xml`: passwordless `default` user reachable from the lab network.
+
+## Tables and views (database `bmp`)
+
+| Object | Purpose |
+|---|---|
+| `gobmp_parsed_peer` → `peer_state` | Latest Up/Down per (speaker, neighbor), with the ASN, last down reason and down-event count. Loc-RIB pseudo-peers are excluded and listed separately in `locrib_instances`. |
+| `gobmp_parsed_unicast` → `unicast_rib` | Current IPv4 routes per speaker, stage (`pre`/`post`/`loc-rib`) and source peer. Typed columns: AS path, origin AS, local-pref, MED, communities, originator. |
+| `policy_filtered` | Per (speaker, peer): pre-policy count, post-policy count, and the prefixes the inbound route-map rejected. |
+| `policy_check` | `prefix_expect` vs Loc-RIB: present, `community_ok`, `local_pref_ok`. |
+| `bogon_leaks` | Post-policy/Loc-RIB routes that should have been filtered (RFC 5735, default, longer than /24 outside 100.64.16.0/21). Should always be empty. |
+| `rtbh_active` | Black-holed prefixes (/32 → 192.0.2.1 or community 64514:666), classified as `sflow-rt` or `customer-signaled`. |
+| `router_names` / `bmp_name()` | Maps mgmt IP, loopback or link address to hostname. |
+| `community_name()`, `bmp_reason_name()`, `is_bogon()` | Community alias names (from `bgp community alias`), BMP Peer Down reasons, and the RFC5735 prefix-list as a function. |
+| `session_expect`, `prefix_expect` | The as-built design. **Keep them in sync** with `frr.conf` when sessions or policies change. |
+
+Every route table keeps the raw gobmp JSON in `payload`, so fields that aren't extracted can still be read with `JSONExtract*`.
+
+## Gotchas
+
+- **The speaker identity is `router_ip`**, which is the mgmt IP or a BGP local address, depending on the Peer Up message. Always resolve it with `bmp_name(router_ip)`. Peer-down messages carry no `local_bgp_id`, so never key on that.
+- **Numeric JSON fields need `JSONExtractUInt`.** `JSONExtractString` returns `''` for a JSON number, so `toUInt32OrZero(JSONExtractString(...))` silently yields 0.
+- **Pre vs post comes from `is_adj_rib_in_post_policy`.** gobmp doesn't set `is_prepolicy` on route rows.
+- **Loc-RIB rows have `peer_ip = 0.0.0.0`.** BMP Loc-RIB doesn't say which peer the best path came from, so use `nexthop` and `as_path`.
+- **Withdrawals carry no attributes.** A `del` row has no next-hop or communities, so match withdrawals by prefix (see the RTBH timeseries).
+- **`PE-CLIENTS-OUT` rewrites the owned /22s to next-hop 192.0.2.1 toward tsp-a-r3.** That isn't RTBH, which is why `rtbh_active` only counts 192.0.2.1 for /32s.
+- **Messages published before ClickHouse joins are lost unless `auto_offset_reset=earliest` is set.** Routers dump their RIB within seconds of boot, before ClickHouse is up. Hence `clickhouse-config.d/kafka.xml`.
+- **A throwing materialized view stalls its Kafka table.** The MV fails on every retry of the same batch, so nothing more is ingested. ClickHouse evaluates both branches of `if()`, so every extraction must be non-throwing. To diagnose:
+  `SELECT table, num_messages_read, exceptions.text FROM system.kafka_consumers`.
+- **Each Kafka table has its own consumer group** (`clickhouse.<topic>`).
+- **gobmp is pinned by digest** in `lab.yml`. Older `latest` builds stamped `router_ip = 0.0.0.0` and the same `router_hash` on every speaker.

@@ -1,0 +1,2026 @@
+{
+  "uid": "bgp-bmp",
+  "title": "BGP Peering — BMP",
+  "description": "TSP-A (AS 64514) BGP control plane from BMP: tsp-a-r1/r2/r3 Adj-RIB-In pre/post-policy + Loc-RIB. Red tiles are deviations from bmp.session_expect / bmp.prefix_expect.",
+  "tags": [
+    "bgp",
+    "bmp"
+  ],
+  "editable": true,
+  "schemaVersion": 41,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "30s",
+  "graphTooltip": 1,
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "speaker",
+        "label": "Speaker",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT DISTINCT bmp_name(router_ip) FROM bmp.gobmp_parsed_peer WHERE router_ip != '' ORDER BY 1",
+        "definition": "SELECT DISTINCT bmp_name(router_ip) FROM bmp.gobmp_parsed_peer WHERE router_ip != '' ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "peer",
+        "label": "Peer (Adj-RIB-In)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse"
+        },
+        "query": "SELECT DISTINCT from_peer FROM bmp.unicast_rib WHERE stage != 'loc-rib' AND speaker IN (${speaker:singlequote}) ORDER BY 1",
+        "definition": "SELECT DISTINCT from_peer FROM bmp.unicast_rib WHERE stage != 'loc-rib' AND speaker IN (${speaker:singlequote}) ORDER BY 1",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "prefix",
+        "label": "Prefix contains",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "Health (expected vs actual)",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "BMP speakers missing",
+      "description": "TSP-A routers (tsp-a-r1/r2/r3) that have sent no BMP peer messages. Non-zero = that router's `bmp connect 172.16.1.32 port 5000` session is down (`make bmp`).",
+      "id": 2,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT 3 - uniqExactIf(bmp_name(router_ip), bmp_name(router_ip) IN ('tsp-a-r1','tsp-a-r2','tsp-a-r3')) AS missing FROM bmp.gobmp_parsed_peer\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "BGP sessions not Up",
+      "description": "Sessions in bmp.session_expect that BMP reports Down or never reported.",
+      "id": 3,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT count() AS not_up FROM bmp.session_expect AS e LEFT JOIN bmp.peer_state AS s ON s.router = e.router AND s.neighbor = e.neighbor WHERE s.state != 'Up'\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Policy-intent violations",
+      "description": "Rows in bmp.policy_check (bmp.prefix_expect vs Loc-RIB) where the prefix is missing, lacks its community, or has the wrong local-pref.",
+      "id": 4,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT countIf(NOT (present AND community_ok AND local_pref_ok)) AS violations FROM bmp.policy_check\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Leaks / bogons past policy",
+      "description": "Post-policy or Loc-RIB routes that inbound policy should have dropped: RFC 5735 space, a default route, or longer than /24 outside 100.64.16.0/21 (RTBH /32s excluded).",
+      "id": 5,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT count() AS leaks FROM bmp.bogon_leaks\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Routes filtered by inbound policy",
+      "description": "Adj-RIB-In pre-policy routes that did not survive the inbound route-map (sum over all speakers and peers). Informational.",
+      "id": 6,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT sum(filtered) AS filtered FROM bmp.policy_filtered\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Active RTBH mitigations",
+      "description": "Distinct prefixes black-holed in any TSP-A Loc-RIB (sFlow-RT `drop` action or customer 64514:666).",
+      "id": 7,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT count() AS rtbh FROM bmp.rtbh_active\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Loc-RIB routes per speaker",
+      "description": "Best paths in each TSP-A Loc-RIB.",
+      "id": 8,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, count() AS routes FROM bmp.unicast_rib WHERE stage = 'loc-rib' GROUP BY speaker ORDER BY speaker\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Route events (time range)",
+      "description": "BMP route messages (adds + withdrawals, all stages) in the selected time range.",
+      "id": 9,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT count() AS events FROM bmp.gobmp_parsed_unicast WHERE $__timeFilter(ingested_at) AND is_eor = false AND prefix != ''\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Session drops (time range)",
+      "description": "BMP Peer Down messages in the selected time range.",
+      "id": 10,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT count() AS drops FROM bmp.gobmp_parsed_peer WHERE $__timeFilter(ingested_at) AND action = 'down' AND is_loc_rib = false\n",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0",
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Sessions",
+      "id": 11,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "BGP sessions (expected vs BMP)",
+      "description": "Every session in bmp.session_expect joined to bmp.peer_state. asn_ok compares the ASN BMP saw with the design.",
+      "id": 12,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT e.router, e.neighbor_name AS neighbor, e.neighbor AS address, e.kind,\n       e.remote_asn AS expected_asn, s.remote_asn AS bmp_asn,\n       s.remote_asn = e.remote_asn AS asn_ok,\n       if(s.state = '', 'Missing', s.state) AS state,\n       s.down_events, s.last_down_reason, s.last_change\nFROM bmp.session_expect AS e\nLEFT JOIN bmp.peer_state AS s ON s.router = e.router AND s.neighbor = e.neighbor\nWHERE e.router IN (${speaker:singlequote})\nORDER BY e.router, e.kind, e.neighbor_name\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 16,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Up": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Down": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Missing": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "asn_ok"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "✓"
+                      },
+                      "false": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "✗"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 2,
+                        "text": "✓"
+                      },
+                      "0": {
+                        "color": "red",
+                        "index": 3,
+                        "text": "✗"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Unexpected sessions",
+      "description": "Sessions BMP reports that are NOT in bmp.session_expect: a new neighbor or a stale design table.",
+      "id": 13,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT s.router, s.neighbor_name AS neighbor, s.neighbor AS address, s.remote_asn, s.state, s.last_change\nFROM bmp.peer_state AS s\nLEFT ANTI JOIN bmp.session_expect AS e ON s.router = e.router AND s.neighbor = e.neighbor\nORDER BY s.router, s.neighbor\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Up": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Down": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Missing": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Loc-RIB instances",
+      "description": "Loc-RIB pseudo-peers each speaker exports (bmp monitor ipv4 unicast loc-rib).",
+      "id": 14,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT router, peer_rd, state, last_change FROM bmp.locrib_instances ORDER BY router\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 15,
+        "w": 8,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Up": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "Down": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "Missing": {
+                        "color": "red",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Session up/down events",
+      "description": "BMP Peer Up (add) / Peer Down (down) messages per session.",
+      "id": 15,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT $__timeInterval(ingested_at) AS time,\n       concat(bmp_name(router_ip), ' ← ', bmp_name(remote_ip), ' ', action) AS series,\n       count() AS events\nFROM bmp.gobmp_parsed_peer\nWHERE $__timeFilter(ingested_at) AND is_loc_rib = false AND remote_ip NOT IN ('', '0.0.0.0', '::')\n  AND bmp_name(router_ip) IN (${speaker:singlequote})\nGROUP BY time, series ORDER BY time\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Routing policy",
+      "id": 16,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Policy intent check (Loc-RIB)",
+      "description": "bmp.prefix_expect vs each speaker's Loc-RIB: owned aggregates tagged OWNED-PREFIXES, customer routes tagged, ISP routes tagged INTERNET-LEARNED with local-pref 90.",
+      "id": 17,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, prefix, intent, expected_community, expected_local_pref,\n       present, community_ok, local_pref_ok, local_pref, nexthop,\n       arrayStringConcat(as_path, ' ') AS as_path,\n       arrayStringConcat(arrayMap(c -> if(community_name(c) = c, c, concat(community_name(c), ' (', c, ')')), communities), ', ') AS communities\nFROM bmp.policy_check\nWHERE speaker IN (${speaker:singlequote})\nORDER BY speaker, prefix\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "present"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "✓"
+                      },
+                      "false": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "✗"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 2,
+                        "text": "✓"
+                      },
+                      "0": {
+                        "color": "red",
+                        "index": 3,
+                        "text": "✗"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "community_ok"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "✓"
+                      },
+                      "false": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "✗"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 2,
+                        "text": "✓"
+                      },
+                      "0": {
+                        "color": "red",
+                        "index": 3,
+                        "text": "✗"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "local_pref_ok"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "true": {
+                        "color": "green",
+                        "index": 0,
+                        "text": "✓"
+                      },
+                      "false": {
+                        "color": "red",
+                        "index": 1,
+                        "text": "✗"
+                      },
+                      "1": {
+                        "color": "green",
+                        "index": 2,
+                        "text": "✓"
+                      },
+                      "0": {
+                        "color": "red",
+                        "index": 3,
+                        "text": "✗"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Filtered by inbound policy (Adj-RIB-In pre vs post)",
+      "description": "Per (speaker, peer): routes received (pre-policy), accepted (post-policy) and the prefixes the inbound route-map rejected.",
+      "id": 18,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, from_peer AS peer, peer_address, peer_asn, pre_policy, post_policy, filtered,\n       arrayStringConcat(rejected, ', ') AS rejected_prefixes\nFROM bmp.policy_filtered\nWHERE speaker IN (${speaker:singlequote})\nORDER BY filtered DESC, speaker, peer\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 37,
+        "w": 14,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": [
+          {
+            "displayName": "filtered",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "type": "table",
+      "title": "Leaks / bogons past policy",
+      "description": "Should always be empty. Anything here got through an inbound route-map.",
+      "id": 19,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, stage, prefix, reason, from_peer, nexthop, arrayStringConcat(as_path, ' ') AS as_path, last_seen\nFROM bmp.bogon_leaks\nWHERE speaker IN (${speaker:singlequote})\nORDER BY speaker, prefix\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 14,
+        "y": 37,
+        "w": 10,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Routes",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Loc-RIB (best paths)",
+      "description": "Current best path per prefix on each speaker. Use the `prefix` box to filter (substring match).",
+      "id": 21,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, prefix, nexthop, bmp_name(nexthop) AS nexthop_name,\n       arrayStringConcat(as_path, ' ') AS as_path,\n       if(origin_as = 0, 'local', toString(origin_as)) AS origin_as,\n       origin, local_pref, med,\n       arrayStringConcat(arrayMap(c -> if(community_name(c) = c, c, concat(community_name(c), ' (', c, ')')), communities), ', ') AS communities, last_seen\nFROM bmp.unicast_rib\nWHERE stage = 'loc-rib' AND speaker IN (${speaker:singlequote})\n  AND ('${prefix}' = '' OR position(prefix, '${prefix}') > 0)\nORDER BY speaker, toIPv4OrDefault(splitByChar('/', prefix)[1]), prefix\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Adj-RIB-In: pre vs post policy per peer",
+      "description": "What each selected peer sent (pre-policy) and whether the inbound route-map accepted it. Attributes shown are post-policy when accepted (so you can see what the route-map set), pre-policy otherwise.",
+      "id": 22,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT speaker, from_peer AS peer, prefix,\n       multiIf(in_pre AND in_post, 'accepted', in_pre, 'rejected', 'post-only') AS verdict,\n       as_path, local_pref, med, communities, nexthop\nFROM\n(\n  SELECT speaker, from_peer, prefix,\n         max(stage = 'pre') AS in_pre, max(stage = 'post') AS in_post,\n         arrayStringConcat(argMax(as_path, stage = 'post'), ' ') AS as_path,\n         argMax(local_pref, stage = 'post') AS local_pref,\n         argMax(med, stage = 'post') AS med,\n         argMax(arrayStringConcat(arrayMap(c -> if(community_name(c) = c, c, concat(community_name(c), ' (', c, ')')), communities), ', '), stage = 'post') AS communities,\n         argMax(nexthop, stage = 'post') AS nexthop\n  FROM bmp.unicast_rib\n  WHERE stage IN ('pre', 'post') AND speaker IN (${speaker:singlequote}) AND from_peer IN (${peer:singlequote})\n    AND ('${prefix}' = '' OR position(prefix, '${prefix}') > 0)\n  GROUP BY speaker, from_peer, prefix\n)\nORDER BY speaker, peer, verdict DESC, prefix\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 57,
+        "w": 24,
+        "h": 10
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "verdict"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "accepted": {
+                        "color": "green",
+                        "index": 0
+                      },
+                      "rejected": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "post-only": {
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Loc-RIB prefixes by origin AS",
+      "description": "Best paths per originating AS across the selected speakers.",
+      "id": 23,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT if(origin_as = 0, 'local 64514', concat('AS', toString(origin_as))) AS origin, count() AS prefixes\nFROM bmp.unicast_rib WHERE stage = 'loc-rib' AND speaker IN (${speaker:singlequote})\nGROUP BY origin ORDER BY prefixes DESC\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 70
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "origin",
+        "orientation": "vertical",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        },
+        "xTickLabelRotation": 0
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "AS-path length (Loc-RIB)",
+      "description": "Distribution of AS-path length of best paths (0 = originated inside AS 64514).",
+      "id": 24,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT concat(toString(length(as_path)), ' AS hops') AS path_length, count() AS prefixes\nFROM bmp.unicast_rib WHERE stage = 'loc-rib' AND speaker IN (${speaker:singlequote})\nGROUP BY length(as_path), path_length ORDER BY length(as_path)\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 8,
+        "y": 67,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Loc-RIB routes per community",
+      "description": "Best paths carrying each community (alias names from frr.conf `bgp community alias`).",
+      "id": 25,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT if(community_name(c) = c, c, community_name(c)) AS community, count() AS routes\nFROM bmp.unicast_rib ARRAY JOIN communities AS c\nWHERE stage = 'loc-rib' AND speaker IN (${speaker:singlequote})\nGROUP BY community ORDER BY routes DESC\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 16,
+        "y": 67,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-BlPu"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "DDoS mitigation (RTBH via BGP)",
+      "id": 26,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 75,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Active RTBH",
+      "description": "Black-holed destinations in TSP-A Loc-RIBs. sflow-rt = ddos-protect `drop` action (next-hop 192.0.2.1). customer-signaled = cust-a-r1 tagged 64514:666 (CUSTOMER-IN). FlowSpec (`filter` action) is not visible: FRR BMP can't monitor ipv4 flowspec.",
+      "id": 27,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT prefix, source, arrayStringConcat(speakers, ', ') AS speakers, discard_nexthop,\n       arrayStringConcat(arrayMap(c -> if(community_name(c) = c, c, community_name(c)), all_communities), ', ') AS communities,\n       since\nFROM bmp.rtbh_active ORDER BY since DESC\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 14,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "source"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "sflow-rt": {
+                        "color": "orange",
+                        "index": 0
+                      },
+                      "customer-signaled": {
+                        "color": "purple",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "RTBH announcements / withdrawals",
+      "description": "Loc-RIB adds/withdrawals for black-holed prefixes. Withdrawals carry no attributes, so prefixes are matched against any prior RTBH announcement.",
+      "id": 28,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT $__timeInterval(ingested_at) AS time, if(action = 'add', 'announce', 'withdraw') AS series, uniqExact(prefix, router_ip) AS routes\nFROM bmp.gobmp_parsed_unicast\nWHERE $__timeFilter(ingested_at) AND is_loc_rib AND is_eor = false\n  AND prefix IN (SELECT prefix FROM bmp.gobmp_parsed_unicast WHERE is_loc_rib AND (hasAny(communities, ['64514:666', '65535:666']) OR (nexthop = '192.0.2.1' AND prefix_len = 32)))\nGROUP BY time, series ORDER BY time\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 14,
+        "y": 76,
+        "w": 10,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Churn",
+      "id": 29,
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 84,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Loc-RIB changes by speaker",
+      "description": "Best-path adds/withdrawals per speaker.",
+      "id": 30,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT $__timeInterval(ingested_at) AS time, concat(bmp_name(router_ip), ' ', action) AS series, count() AS events\nFROM bmp.gobmp_parsed_unicast\nWHERE $__timeFilter(ingested_at) AND is_loc_rib AND is_eor = false AND prefix != ''\n  AND bmp_name(router_ip) IN (${speaker:singlequote})\nGROUP BY time, series ORDER BY time\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Updates received by peer (pre-policy)",
+      "description": "Route messages each peer actually sent (Adj-RIB-In pre-policy), before any filtering.",
+      "id": 31,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT $__timeInterval(ingested_at) AS time, concat(bmp_name(router_ip), ' ← ', bmp_name(peer_ip)) AS series, count() AS events\nFROM bmp.gobmp_parsed_unicast\nWHERE $__timeFilter(ingested_at) AND NOT is_loc_rib AND NOT is_adj_rib_in_post_policy AND is_eor = false AND prefix != ''\n  AND bmp_name(router_ip) IN (${speaker:singlequote})\nGROUP BY time, series ORDER BY time\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 85,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "Recent withdrawals",
+      "description": "Last 100 withdrawals in the time range, all stages.",
+      "id": 32,
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "pluginVersion": "4.13.0",
+          "rawSql": "SELECT ingested_at, bmp_name(router_ip) AS speaker,\n       multiIf(is_loc_rib, 'loc-rib', is_adj_rib_in_post_policy, 'post', 'pre') AS stage,\n       concat(prefix, '/', toString(prefix_len)) AS prefix, bmp_name(peer_ip) AS from_peer\nFROM bmp.gobmp_parsed_unicast\nWHERE $__timeFilter(ingested_at) AND action = 'del' AND is_eor = false AND prefix != ''\n  AND bmp_name(router_ip) IN (${speaker:singlequote})\nORDER BY ingested_at DESC LIMIT 100\n",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 93,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    }
+  ]
+}

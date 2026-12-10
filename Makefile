@@ -53,3 +53,23 @@ isp-a-r1 isp-b-r1 tsp-a-r1 tsp-a-r2 tsp-a-r3 cust-a-r1:
 .PHONY: red blue green pink
 red blue green pink:
 	$(call exec_shell,$(@))
+
+# BMP pipeline (gobmp -> kafka -> clickhouse -> grafana)
+.PHONY: bmp ch kafka-ui
+bmp:
+	@for n in tsp-a-r1 tsp-a-r2 tsp-a-r3; do echo "== $$n"; docker exec $(CLAB)-$$n vtysh -c "show bmp" | grep -E ":5000 "; done
+
+ch:
+	docker exec -it $(CLAB)-clickhouse clickhouse-client --database bmp
+
+kafka-ui:
+	@echo "Kafka UI: http://localhost:9000   Grafana: http://localhost:3000 (dashboard 'BGP Peering — BMP')"
+
+# CUST-A RTBH scenarios (cust-a-r1 signals 64514:666 to tsp-a-r3)
+RTBH = ./scripts/cust-a-rtbh.sh
+.PHONY: rtbh-status rtbh-prefix-on rtbh-prefix-off rtbh-network-on rtbh-network-off rtbh-host-on rtbh-host-off
+rtbh-status:
+	@$(RTBH) status
+
+rtbh-prefix-on rtbh-prefix-off rtbh-network-on rtbh-network-off rtbh-host-on rtbh-host-off:
+	@$(RTBH) $(word 2,$(subst -, ,$@)) $(word 3,$(subst -, ,$@))

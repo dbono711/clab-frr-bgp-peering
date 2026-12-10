@@ -237,6 +237,85 @@ topology:
       ports:
         - 8008:8008
 
+    # BMP PIPELINE: FRR bgpd (tsp-a-r1/r2/r3) -> gobmp -> kafka -> clickhouse -> grafana
+    ## kafka -- single-node KRaft broker. HOST listener for the laptop
+    ## (localhost:9092), DOCKER listener for lab containers (172.16.1.30:9093).
+    kafka:
+      kind: linux
+      mgmt-ipv4: 172.16.1.30
+      image: apache/kafka-native:3.9.0
+      ports:
+        - 9092:9092
+      env:
+        KAFKA_LISTENERS: CONTROLLER://localhost:9091,HOST://0.0.0.0:9092,DOCKER://0.0.0.0:9093
+        KAFKA_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://172.16.1.30:9093
+        KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,DOCKER:PLAINTEXT,HOST:PLAINTEXT
+        KAFKA_NODE_ID: "1"
+        KAFKA_PROCESS_ROLES: broker,controller
+        KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+        KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9091
+        KAFKA_INTER_BROKER_LISTENER_NAME: DOCKER
+        KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      # kafka-native has no JVM, so kafka-*.sh tools can't probe it; test the
+      # client port with bash /dev/tcp instead. Dependents wait for "healthy".
+      healthcheck:
+        test:
+          - CMD-SHELL
+          - bash -c 'exec 3<>/dev/tcp/127.0.0.1/9092' || exit 1
+        start-period: 20
+        interval: 10
+        timeout: 5
+        retries: 10
+
+    ## kafka-ui -- browse topics/messages at http://localhost:9000
+    kafka-ui:
+      kind: linux
+      mgmt-ipv4: 172.16.1.31
+      image: ghcr.io/kafbat/kafka-ui:v1.5.0
+      ports:
+        - 9000:8080
+      env:
+        DYNAMIC_CONFIG_ENABLED: "true"
+        KAFKA_CLUSTERS_0_NAME: frr-bgp
+        KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: 172.16.1.30:9093
+      stages:
+        create:
+          wait-for:
+            - node: kafka
+              stage: healthy
+
+    ## gobmp -- BMP collector; routers `bmp connect 172.16.1.32 port 5000`.
+    ## Pinned by digest: older `latest` builds stamp router_ip=0.0.0.0 on every
+    ## speaker, which makes per-router views impossible.
+    gobmp:
+      kind: linux
+      mgmt-ipv4: 172.16.1.32
+      image: sbezverk/gobmp@sha256:9833fb41f94b8dcd119986d604e674d70fa07c641100a927196e4d2dfa49e43f
+      cmd: --source-port=5000 --kafka-server=172.16.1.30:9093 --split-af=true --v=3
+      stages:
+        create:
+          wait-for:
+            - node: kafka
+              stage: healthy
+
+    ## clickhouse -- Kafka engine tables + MVs persist gobmp topics (db: bmp)
+    clickhouse:
+      kind: linux
+      mgmt-ipv4: 172.16.1.33
+      image: clickhouse/clickhouse-server:24.8
+      binds:
+        - bmp/clickhouse-init.sql:/docker-entrypoint-initdb.d/bmp.sql:ro
+        - bmp/clickhouse-users.d:/etc/clickhouse-server/users.d:ro
+        - bmp/clickhouse-config.d/kafka.xml:/etc/clickhouse-server/config.d/kafka.xml:ro
+      ports:
+        - 8123:8123
+        - 9001:9000
+      stages:
+        create:
+          wait-for:
+            - node: kafka
+              stage: healthy
+
   links:
     - endpoints: ["isp-a-r1:eth1", "red:eth1"]
     - endpoints: ["isp-a-r1:eth2", "isp-b-r1:eth2"]

@@ -6,23 +6,31 @@ deleteDatasources:
   - name: ClickHouse
     orgId: 1
 
+# Fixed UIDs: the provisioned dashboards reference datasources by uid
+# (Loki -> network.json, ClickHouse -> bgp-bmp.json). Without a pinned uid
+# Grafana generates a random one and every panel loses its datasource.
 datasources:
   - name: Loki
+    uid: P8E80F9AEF21F6940
     type: loki
     orgId: 1
     access: proxy
     url: http://loki:3100
-    isDefault: false
+    isDefault: true
     editable: true
 
+  # BMP data (gobmp -> kafka -> clickhouse). Plugin is vendored in grafana/plugins.
   - name: ClickHouse
+    uid: clickhouse
     type: grafana-clickhouse-datasource
+    orgId: 1
     jsonData:
       defaultDatabase: bmp
-      host: clickhouse
+      host: 172.16.1.33
       port: 8123
       username: default
       protocol: http
       tlsSkipVerify: false
     secureJsonData:
       password:
+    editable: true
