@@ -7,7 +7,7 @@ mgmt:
 topology:
   kinds:
     linux:
-      image: quay.io/frrouting/frr:10.6.1
+      image: quay.io/frrouting/frr:10.7.1
   nodes:
 
     # ISP A
@@ -42,7 +42,7 @@ topology:
     ## tsp_a_r1
     tsp-a-r1:
       kind: linux
-      image: frr-hsflowd:10.6.1
+      image: frr-hsflowd:10.7.1
       mgmt-ipv4: 172.16.1.4
       binds:
         - logs:/etc/frr/logs
@@ -57,7 +57,7 @@ topology:
     ## tsp_a_r2
     tsp-a-r2:
       kind: linux
-      image: frr-hsflowd:10.6.1
+      image: frr-hsflowd:10.7.1
       mgmt-ipv4: 172.16.1.5
       binds:
         - logs:/etc/frr/logs
@@ -72,7 +72,7 @@ topology:
     ## tsp_a_r3
     tsp-a-r3:
       kind: linux
-      image: frr-hsflowd:10.6.1
+      image: frr-hsflowd:10.7.1
       mgmt-ipv4: 172.16.1.6
       binds:
         - logs:/etc/frr/logs

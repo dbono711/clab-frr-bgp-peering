@@ -5,12 +5,12 @@
 # get copied in.
 #
 # Build:
-#   docker build -f hsflowd.Dockerfile -t frr-hsflowd:10.6.1 .
+#   docker build -f hsflowd.Dockerfile -t frr-hsflowd:10.7.1 .
 #
 # See hsflowd-manual-install.md for how to reference the resulting image in
 # a containerlab lab.yml and bind-mount /etc/hsflowd.conf over it.
 
-FROM quay.io/frrouting/frr:10.6.1 AS hsflowd-builder
+FROM quay.io/frrouting/frr:10.7.1 AS hsflowd-builder
 
 RUN apk add --no-cache \
       git \
@@ -37,7 +37,7 @@ RUN sed -i '/int crashFD;/d' src/Linux/hsflowd.h && \
 RUN make FEATURES="PCAP" && make install
 
 
-FROM quay.io/frrouting/frr:10.6.1
+FROM quay.io/frrouting/frr:10.7.1
 
 # Runtime-only dependency for mod_pcap.so (the -dev package is not needed
 # here, only the shared library).
